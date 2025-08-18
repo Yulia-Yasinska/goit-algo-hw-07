@@ -1,23 +1,6 @@
 from collections import UserDict
 from datetime import datetime, date, timedelta
 
-def find_next_weekday(start_date, weekday):
-    days_ahead = weekday - start_date.weekday()
-    if days_ahead <= 0:
-        days_ahead += 7
-    return start_date + timedelta(days=days_ahead)
-
-def date_to_string(date):
-    return date.strftime("%Y.%m.%d")
-
-def string_to_date(date_string):
-    return datetime.strptime(date_string, "%d.%m.%Y").date()
-
-def adjust_for_weekend(birthday):
-    if birthday.weekday() >= 5:
-        return find_next_weekday(birthday, 0)
-    return birthday
-
 class Field:
     def __init__(self, value):
         self.value = value
@@ -109,6 +92,9 @@ class AddressBook(UserDict):
 
         for record in self.data.values():
 
+            if record.birthday == None:
+                continue
+
             birthday_this_year = record.birthday.value.replace(year=today.year)
             if birthday_this_year < today:
                 birthday_this_year = birthday_this_year.replace(year=today.year + 1)
@@ -120,7 +106,24 @@ class AddressBook(UserDict):
                     "name": record.name.value, 
                     "congratulation_date": congratulation_date_str})
         return upcoming_birthdays
-    
+
+
+def find_next_weekday(start_date, weekday):
+    days_ahead = weekday - start_date.weekday()
+    if days_ahead <= 0:
+        days_ahead += 7
+    return start_date + timedelta(days=days_ahead)
+
+def date_to_string(date):
+    return date.strftime("%Y.%m.%d")
+
+def string_to_date(date_string):
+    return datetime.strptime(date_string, "%d.%m.%Y").date()
+
+def adjust_for_weekend(birthday):
+    if birthday.weekday() >= 5:
+        return find_next_weekday(birthday, 0)
+    return birthday
 
 def input_error(func):
     def inner(*args, **kwargs):
@@ -132,6 +135,8 @@ def input_error(func):
             return "This user does not exist. Try another name."
         except IndexError:
             return "Give me a name too"
+        except AttributeError:
+            return "Contact not found."
     return inner
 
 
@@ -139,26 +144,19 @@ def input_error(func):
 def add_birthday(args, book):
     name, birthday, *_ = args
     record = book.find(name)
-    message = "Contact not found."
-    if record is None:
-        return message
     if birthday:
         record.add_birthday(birthday)
-        message = "Birthday added."
-    return message
+        return "Birthday added."
 
 @input_error
 def show_birthday(args, book):
     username = args[0]
     record = book.find(username)
-    if record is None:
-        return "Contact not found."
     return record.birthday
 
 @input_error
 def birthdays(book):
     result = 'All birthdays: \n'
-    # result += str(book.get_upcoming_birthdays())
     for d in book.get_upcoming_birthdays():
         for key, value in d.items():
             result += f"{key}: {value};\t"
@@ -178,7 +176,9 @@ def parse_input(user_input):
 @input_error
 def phone_username(args, book):
     username = args[0]
-    return book.find(username)
+    record = book.find(username)
+    return [phone.value for phone in record.phones]
+    
     
     
 @input_error
