@@ -22,10 +22,13 @@ class Phone(Field):
 class Birthday(Field):
     def __init__(self, value):
         try:
-            parsed_date = string_to_date(value)
-            super().__init__(parsed_date)
+            datetime.strptime(value, "%d.%m.%Y")
+            super().__init__(value) 
         except ValueError:
             raise ValueError("Invalid date format. Use DD.MM.YYYY")
+        
+    def to_date(self):
+        return datetime.strptime(self.value, "%d.%m.%Y").date()
         
 
 class Record:
@@ -80,12 +83,6 @@ class AddressBook(UserDict):
     def __str__(self):
         return str(self.values)
     
-    def __le__(self, other):
-        return len(self.data) <= other
-
-    def __ge__(self, other):
-        return len(self.data) >= other
-    
     def get_upcoming_birthdays(self, days=7):
         upcoming_birthdays = []
         today = date.today()
@@ -95,7 +92,7 @@ class AddressBook(UserDict):
             if record.birthday == None:
                 continue
 
-            birthday_this_year = record.birthday.value.replace(year=today.year)
+            birthday_this_year = record.birthday.to_date().replace(year=today.year)
             if birthday_this_year < today:
                 birthday_this_year = birthday_this_year.replace(year=today.year + 1)
             
@@ -107,7 +104,6 @@ class AddressBook(UserDict):
                     "congratulation_date": congratulation_date_str})
         return upcoming_birthdays
 
-
 def find_next_weekday(start_date, weekday):
     days_ahead = weekday - start_date.weekday()
     if days_ahead <= 0:
@@ -116,9 +112,6 @@ def find_next_weekday(start_date, weekday):
 
 def date_to_string(date):
     return date.strftime("%Y.%m.%d")
-
-def string_to_date(date_string):
-    return datetime.strptime(date_string, "%d.%m.%Y").date()
 
 def adjust_for_weekend(birthday):
     if birthday.weekday() >= 5:
